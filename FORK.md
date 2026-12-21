@@ -70,7 +70,7 @@ exceljs never calls `archiver.glob()`, the only code that uses readdir-glob.
 pnpm install
 pnpm test               # build + unit + integration + end-to-end + browser
 pnpm run test:dist
-pnpm run test:typescript
+pnpm run test:typescript   # after a build: index.ts re-exports dist/es5
 pnpm run lint
 EXCEL_BUILD=es5 pnpm run test:unit   # against the transpiled dist/es5
 ```

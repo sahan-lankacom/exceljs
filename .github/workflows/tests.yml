@@ -39,10 +39,13 @@ jobs:
         env:
           CI: true
       - run: pnpm run test:dist
+      # Needs the build above: index.ts (shipped for TypeScript users)
+      # re-exports dist/es5.
+      - run: pnpm run test:typescript
 
   lint:
     timeout-minutes: 10
-    name: Lint and typings
+    name: Lint
     runs-on: ubuntu-latest
 
     steps:
@@ -54,7 +57,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
-      - run: pnpm run test:typescript
 
   benchmark:
     timeout-minutes: 15

@@ -79,19 +79,19 @@ jobs:
         if: steps.published.outputs.exists == 'false'
         run: pnpm install --frozen-lockfile
 
-      - name: Lint and typings
+      - name: Lint
         if: steps.published.outputs.exists == 'false'
-        run: |
-          pnpm run lint
-          pnpm run test:typescript
+        run: pnpm run lint
 
       # build + unit + integration + end-to-end + browser (headless Chrome is
-      # preinstalled on ubuntu-latest), then the dist contents check.
+      # preinstalled on ubuntu-latest), then the dist contents check and the
+      # typings test (it needs the build: index.ts re-exports dist/es5).
       - name: Test
         if: steps.published.outputs.exists == 'false'
         run: |
           pnpm test
           pnpm run test:dist
+          pnpm run test:typescript
 
       # `npm publish` (not `pnpm publish`) because the npm CLI performs the
       # trusted-publishing OIDC exchange. Its prepublishOnly script rebuilds
