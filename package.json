@@ -1,6 +1,6 @@
 {
   "name": "@lankacom/exceljs",
-  "version": "4.5.0",
+  "version": "4.5.1",
   "description": "Excel Workbook Manager - Read and Write xlsx and csv Files. Lankacom-maintained fork of exceljs with current dependencies.",
   "private": false,
   "license": "MIT",

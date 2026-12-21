@@ -101,11 +101,21 @@ jobs:
         if: steps.published.outputs.exists == 'false'
         shell: bash
         run: |
+          set -o pipefail
+          DIST_TAG=latest
           if [[ "${{ steps.vars.outputs.version }}" == *-* ]]; then
-            npm publish --access public --tag next
-          else
-            npm publish --access public
+            DIST_TAG=next
           fi
+          if npm publish --access public --tag "$DIST_TAG" 2>&1 | tee publish.log; then
+            exit 0
+          fi
+          # The "is it on npm yet" check above can miss a version published
+          # moments earlier (registry cache). That is not a failure.
+          if grep -q "cannot publish over the previously published" publish.log; then
+            echo "::notice::${{ steps.vars.outputs.name }}@${{ steps.vars.outputs.version }} was already published."
+            exit 0
+          fi
+          exit 1
 
       - name: Verify it landed
         if: steps.published.outputs.exists == 'false'
