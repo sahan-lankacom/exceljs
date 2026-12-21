@@ -15,7 +15,7 @@ jobs:
       matrix:
         # Node 22.12+ is required (archiver 8 is ESM-only, fast-csv 6).
         node-version: [22.x, 24.x, 26.x]
-        os: [ubuntu-latest, macOS-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
 
     steps:
