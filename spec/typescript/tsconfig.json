@@ -1,0 +1,13 @@
+{
+  // Type-checks the typings spec against index.d.ts. The spec itself runs
+  // through tsx (see the test:typescript script).
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "types": ["node", "mocha"],
+    "esModuleInterop": true,
+    "noEmit": true
+  },
+  "files": ["exceljs.spec.ts"]
+}

@@ -88,4 +88,22 @@ describe('ExcelJS', () => {
       })
       .catch(unexpectedError(done));
   });
+
+  // Sheet protection hashes the password with SHA-512 through the bundle's
+  // crypto shim (lib/utils/crypto-browser.js).
+  it('should protect a sheet with a password', async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('locked');
+    await ws.protect('secret', {spinCount: 10});
+
+    const {algorithmName, saltValue, hashValue, spinCount} = ws.sheetProtection;
+    expect(algorithmName).toEqual('SHA-512');
+    expect(spinCount).toEqual(10);
+    expect(atob(saltValue).length).toEqual(16);
+    expect(atob(hashValue).length).toEqual(64);
+
+    const wb2 = new ExcelJS.Workbook();
+    await wb2.xlsx.load(await wb.xlsx.writeBuffer());
+    expect(wb2.getWorksheet('locked').sheetProtection.hashValue).toEqual(hashValue);
+  });
 });

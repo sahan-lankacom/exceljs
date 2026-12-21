@@ -1,0 +1,28 @@
+# Dependencies allowed to run install scripts (pnpm 11+ fails the install on
+# unlisted ones).
+allowBuilds:
+  # Only prints a funding banner.
+  core-js: false
+  # Checks its platform binary; used by tsx for test:typescript.
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - minimatch@11.0.20
+
+overrides:
+  # archiver 8 asks for readdir-glob ^3, which pulls minimatch 10
+  # (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). readdir-glob 4 only moves to
+  # minimatch 11; same API and module format. exceljs never calls
+  # archiver.glob(), the only user. NOTE: overrides don't reach projects that
+  # install exceljs; they need the same line. Remove once archiver asks for ^4.
+  archiver>readdir-glob: ^4.0.0
+  # Dev only. exorcist (via grunt-exorcise, last release 2022) asks for
+  # minimist 0.0.5 (GHSA-xvch-5gv4-984h, GHSA-vh95-rmgr-6w4m); 1.x keeps the
+  # minimist(argv) call it makes.
+  exorcist>minimist: ^1.2.8
+  # Dev only. mocha 12 (latest) asks for glob ^13 / minimatch ^10
+  # (GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249,
+  # GHSA-c859-jr93-m5j4). It only calls minimatch() and glob's sync/hasMagic,
+  # which glob 14 / minimatch 11 keep. Remove once mocha raises its ranges.
+  mocha>glob: ^14.0.7
+  mocha>minimatch: ^11.0.20

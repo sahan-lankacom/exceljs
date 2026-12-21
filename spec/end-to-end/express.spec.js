@@ -1,6 +1,6 @@
-const {PassThrough} = require('readable-stream');
 const express = require('express');
-const got = require('got');
+// got 12+ is an ES module; require() returns its namespace.
+const got = require('got').default;
 const testutils = require('../utils/index');
 
 const Excel = verquire('exceljs');
@@ -33,8 +33,7 @@ describe('Express', () => {
       decompress: false,
     });
     const wb2 = new Excel.Workbook();
-    // TODO: Remove passThrough with got 10+ (requires node v10+)
-    await wb2.xlsx.read(res.pipe(new PassThrough()));
+    await wb2.xlsx.read(res);
     testutils.checkTestBook(wb2, 'xlsx');
   });
 });

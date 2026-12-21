@@ -1,7 +1,9 @@
 import 'regenerator-runtime/runtime';
 
+import { PassThrough } from 'node:stream';
 import { expect } from 'chai';
-import ExcelJS from '../../index';
+// The package root, so the types come from index.d.ts (package.json "types").
+import ExcelJS from '../..';
 
 describe('typescript', () => {
   it('can create and buffer xlsx', async () => {
@@ -15,7 +17,7 @@ describe('typescript', () => {
 
     const wb2 = new ExcelJS.Workbook();
     await wb2.xlsx.load(buffer);
-    const ws2 = wb2.getWorksheet('blort');
+    const ws2 = wb2.getWorksheet('blort')!;
     expect(ws2.getCell('A1').value).to.equal(7);
   });
   it('can create and stream xlsx', async () => {
@@ -23,18 +25,16 @@ describe('typescript', () => {
     const ws = wb.addWorksheet('blort');
     ws.getCell('A1').value = 7;
 
+    // Stream the workbook through a PassThrough and read it back.
+    // (xlsx.createInputStream() was removed in 4.0 in favour of xlsx.read().)
+    const stream = new PassThrough();
     const wb2 = new ExcelJS.Workbook();
-    const stream = wb2.xlsx.createInputStream();
+    const reading = wb2.xlsx.read(stream);
     await wb.xlsx.write(stream);
     stream.end();
+    await reading;
 
-    await new Promise((resolve, reject) => {
-      stream.on('done', () => {
-        const ws2 = wb2.getWorksheet('blort');
-        expect(ws2.getCell('A1').value).to.equal(7);
-        resolve();
-      });
-      stream.on('error', reject);
-    })
+    const ws2 = wb2.getWorksheet('blort')!;
+    expect(ws2.getCell('A1').value).to.equal(7);
   });
 });

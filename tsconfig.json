@@ -1,12 +1,13 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "target": "es5",
+    "module": "nodenext",
+    "target": "es2022",
     "sourceMap": true,
     "types": [
       "node",
       "mocha"
-    ]
+    ],
+    "moduleResolution": "nodenext"
   },
   "exclude": [
     "node_modules"

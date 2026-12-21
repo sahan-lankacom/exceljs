@@ -1,5 +1,7 @@
 # ExcelJS
 
+> **@lankacom/exceljs** is a maintained fork of [exceljs](https://github.com/exceljs/exceljs) with current dependencies and streaming-reader fixes. It needs Node.js 22.12+. See [FORK.md](FORK.md) for what changed. Install with `pnpm add @lankacom/exceljs`.
+
 [![Build Status](https://github.com/exceljs/exceljs/actions/workflows/tests.yml/badge.svg?branch=master&event=push)](https://github.com/exceljs/exceljs/actions/workflows/tests.yml)
 
 Read, manipulate and write spreadsheet data and styles to XLSX and JSON.

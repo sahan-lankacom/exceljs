@@ -1,0 +1,121 @@
+name: Release to npm
+
+# Publishes @lankacom/exceljs when a version tag is pushed, e.g.:
+#   npm version patch --no-git-tag-version   # bump package.json
+#   git commit -am "release: v4.5.1" && git tag v4.5.1 && git push --follow-tags
+#
+# Auth is npm trusted publishing (OIDC): no npm token is stored anywhere and
+# npm adds a provenance attestation automatically. Provenance requires
+# package.json "repository" to name the repository this workflow runs in.
+# One-time setup on npmjs.com -> @lankacom/exceljs -> Settings ->
+# Trusted publishing -> GitHub Actions:
+#   Organization or user: sahan-lankacom
+#   Repository:           exceljs
+#   Workflow filename:    release-npm.yml
+# (A brand-new package can't have trusted publishing set up before it exists:
+# publish the first version by hand with `npm publish --access public`, then
+# configure it.)
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write # lets npm exchange the GitHub OIDC token for a publish token
+
+concurrency:
+  group: release-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, test and publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Installs the pnpm version pinned in package.json's packageManager field.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      # Node 26 bundles npm 11.x; trusted publishing needs npm >= 11.5.1.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Check the tag matches package.json
+        id: vars
+        shell: bash
+        run: |
+          TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag v$TAG_VERSION does not match package.json version $PKG_VERSION. Bump package.json before tagging."
+            exit 1
+          fi
+          echo "name=$PKG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+
+      # npm rejects re-publishing a version; skip cleanly when a tag is re-pushed.
+      - name: Check the version is not on npm yet
+        id: published
+        shell: bash
+        run: |
+          if npm view "${{ steps.vars.outputs.name }}@${{ steps.vars.outputs.version }}" version >/dev/null 2>&1; then
+            echo "::notice::${{ steps.vars.outputs.name }}@${{ steps.vars.outputs.version }} is already on npm, nothing to publish."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.published.outputs.exists == 'false'
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and typings
+        if: steps.published.outputs.exists == 'false'
+        run: |
+          pnpm run lint
+          pnpm run test:typescript
+
+      # build + unit + integration + end-to-end + browser (headless Chrome is
+      # preinstalled on ubuntu-latest), then the dist contents check.
+      - name: Test
+        if: steps.published.outputs.exists == 'false'
+        run: |
+          pnpm test
+          pnpm run test:dist
+
+      # `npm publish` (not `pnpm publish`) because the npm CLI performs the
+      # trusted-publishing OIDC exchange. Its prepublishOnly script rebuilds
+      # dist from a clean tree. Versions with a pre-release suffix
+      # (v4.6.0-beta.1) go to the "next" dist-tag so they never become "latest".
+      - name: Publish to npm
+        if: steps.published.outputs.exists == 'false'
+        shell: bash
+        run: |
+          if [[ "${{ steps.vars.outputs.version }}" == *-* ]]; then
+            npm publish --access public --tag next
+          else
+            npm publish --access public
+          fi
+
+      - name: Verify it landed
+        if: steps.published.outputs.exists == 'false'
+        shell: bash
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if npm view "${{ steps.vars.outputs.name }}@${{ steps.vars.outputs.version }}" version >/dev/null 2>&1; then
+              echo "Published ${{ steps.vars.outputs.name }}@${{ steps.vars.outputs.version }}"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::warning::Publish succeeded but the registry has not shown the version yet; check npmjs.com."

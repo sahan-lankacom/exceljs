@@ -4,7 +4,6 @@ module.exports = function(grunt) {
   grunt.loadNpmTasks('grunt-babel');
   grunt.loadNpmTasks('grunt-browserify');
   grunt.loadNpmTasks('grunt-terser');
-  grunt.loadNpmTasks('grunt-contrib-jasmine');
   grunt.loadNpmTasks('grunt-contrib-copy');
   grunt.loadNpmTasks('grunt-exorcise');
 
@@ -18,7 +17,7 @@ module.exports = function(grunt) {
         files: [
           {
             expand: true,
-            src: ['./lib/**/*.js', './spec/browser/*.js'],
+            src: ['./lib/**/*.js'],
             dest: './build/',
           },
         ],
@@ -32,7 +31,27 @@ module.exports = function(grunt) {
             {
               // enable babel transpile for node_modules
               global: true,
-              presets: ['@babel/preset-env'],
+              presets: [
+                [
+                  '@babel/preset-env',
+                  {
+                    // browserify parses every module with an ES2020 parser
+                    // after this transform, so newer syntax in dependencies
+                    // (fast-csv 6, saxes 6, readable-stream 4) must always be
+                    // lowered, whatever .browserslistrc targets.
+                    include: [
+                      '@babel/plugin-transform-logical-assignment-operators',
+                      '@babel/plugin-transform-nullish-coalescing-operator',
+                      '@babel/plugin-transform-optional-chaining',
+                      '@babel/plugin-transform-numeric-separator',
+                      '@babel/plugin-transform-class-properties',
+                      '@babel/plugin-transform-private-methods',
+                      '@babel/plugin-transform-private-property-in-object',
+                      '@babel/plugin-transform-class-static-block',
+                    ],
+                  },
+                ],
+              ],
               // core-js should not be transpiled
               // See https://github.com/zloirock/core-js/issues/514
               ignore: [/node_modules[\\/]core-js/],
@@ -43,6 +62,13 @@ module.exports = function(grunt) {
           // enable source map for browserify
           debug: true,
           standalone: 'ExcelJS',
+          // Node's crypto -> a small shim (see lib/utils/crypto-browser.js)
+          // instead of all of crypto-browserify.
+          builtins: {
+            // eslint-disable-next-line global-require
+            ...require('browserify/lib/builtins'),
+            crypto: require.resolve('./lib/utils/crypto-browser.js'),
+          },
         },
       },
       bare: {
@@ -54,14 +80,6 @@ module.exports = function(grunt) {
         // keep the original source for source maps
         src: ['./lib/exceljs.browser.js'],
         dest: './dist/exceljs.js',
-      },
-      spec: {
-        options: {
-          transform: null,
-          browserifyOptions: null,
-        },
-        src: ['./build/spec/browser/exceljs.spec.js'],
-        dest: './build/web/exceljs.spec.js',
       },
     },
 
@@ -118,19 +136,6 @@ module.exports = function(grunt) {
           {src: './build/lib/exceljs.nodejs.js', dest: './dist/es5/index.js'},
           {src: './LICENSE', dest: './dist/LICENSE'},
         ],
-      },
-    },
-
-    jasmine: {
-      options: {
-        version: '3.8.0',
-        noSandbox: true,
-      },
-      dev: {
-        src: ['./dist/exceljs.js'],
-        options: {
-          specs: './build/web/exceljs.spec.js',
-        },
       },
     },
   });
